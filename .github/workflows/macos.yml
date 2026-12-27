@@ -8,7 +8,7 @@ permissions:
   contents: read
 jobs:
   mac:
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
@@ -30,6 +30,11 @@ jobs:
           shasum -a 256 "$RUNNER_TEMP/JournalDeck-Mac.zip"
           ditto -x -k "$RUNNER_TEMP/JournalDeck-Mac.zip" "$RUNNER_TEMP/recheck"
           codesign --verify --deep --strict "$RUNNER_TEMP/recheck/JournalDeck.app"
+      - name: Verify WebKit refresh after detaching the login window
+        timeout-minutes: 2
+        run: |
+          xcrun swiftc -parse-as-library tools/WebKitChecks.swift -o "$RUNNER_TEMP/WebKitChecks"
+          "$RUNNER_TEMP/WebKitChecks"
       - uses: actions/upload-artifact@v4
         with:
           name: JournalDeck-Mac
