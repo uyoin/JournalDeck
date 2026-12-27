@@ -1,0 +1,39 @@
+name: Build JournalDeck
+on:
+  push:
+    branches: [main]
+    paths: ['source/**', 'tools/**', 'brand/**', 'clients/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  mac:
+    runs-on: macos-15
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify the portal reader with synthetic data
+        run: node tools/test-taylor.cjs
+      - name: Build and verify the universal application and WidgetKit extension
+        run: |
+          set -eu
+          xcodebuild -version
+          zsh -f tools/build-app.zsh "$RUNNER_TEMP/build"
+          APP="$RUNNER_TEMP/build/JournalDeck.app"
+          codesign --verify --deep --strict "$APP"
+          lipo -verify_arch arm64 x86_64 "$APP/Contents/MacOS/JournalDeck"
+          lipo -verify_arch arm64 x86_64 "$APP/Contents/PlugIns/JournalDeckWidget.appex/Contents/MacOS/JournalDeckWidget"
+          plutil -lint "$APP/Contents/Info.plist" "$APP/Contents/PlugIns/JournalDeckWidget.appex/Contents/Info.plist"
+          ditto -c -k --keepParent "$APP" "$RUNNER_TEMP/JournalDeck-Mac.zip"
+          shasum -a 256 "$RUNNER_TEMP/JournalDeck-Mac.zip"
+          ditto -x -k "$RUNNER_TEMP/JournalDeck-Mac.zip" "$RUNNER_TEMP/recheck"
+          codesign --verify --deep --strict "$RUNNER_TEMP/recheck/JournalDeck.app"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: JournalDeck-Mac
+          path: ${{ runner.temp }}/JournalDeck-Mac.zip
+          retention-days: 30
+          if-no-files-found: error
+

@@ -1,0 +1,8 @@
+.DS_Store
+build/
+*.app/
+*.zip
+FirstRun.txt
+*.json
+*.log
+.env*
