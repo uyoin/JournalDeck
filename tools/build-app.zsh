@@ -66,3 +66,7 @@ done
 codesign --verify --deep --strict "$app"
 lipo -archs "$bin/JournalDeck"
 "$bin/JournalDeck" --verify-journal-model
+# Check the application resources against the source files before distribution.
+cmp TaylorPortal.js "$res/TaylorPortal.js"
+cmp ElsevierPortal.js "$res/ElsevierPortal.js"
+test -s "$widget/Contents/Resources/icon.png"
